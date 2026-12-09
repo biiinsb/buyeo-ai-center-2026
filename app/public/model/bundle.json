@@ -1,11 +1,11 @@
 {
   "bundleFormat": 1,
-  "version": "qd20-v1",
-  "createdAt": "2026-11-13T03:03:49+00:00",
+  "version": "qd50-v2",
+  "createdAt": "2026-12-09T05:43:23+00:00",
   "model": {
     "file": "model.onnx",
-    "sha256": "1d27e7926c6e69ccf72490cd95e0957dcea0da3255787ab0d8e122ec82e56848",
-    "bytes": 569269,
+    "sha256": "5d46a77e36084cca6a729942ab378fcf13b56a6618d45efc757466ae6b15f811",
+    "bytes": 584753,
     "input": {
       "name": "input",
       "shape": [
@@ -21,7 +21,7 @@
     },
     "output": {
       "name": "probs",
-      "classes": 20,
+      "classes": 50,
       "activation": "softmax"
     }
   },
@@ -173,17 +173,227 @@
       "word": "캥거루",
       "source": "kangaroo",
       "level": "최종 도전"
+    },
+    {
+      "index": 20,
+      "id": "butterfly",
+      "word": "나비",
+      "source": "butterfly",
+      "level": "보통"
+    },
+    {
+      "index": 21,
+      "id": "hedgehog",
+      "word": "고슴도치",
+      "source": "hedgehog",
+      "level": "도전"
+    },
+    {
+      "index": 22,
+      "id": "shark",
+      "word": "상어",
+      "source": "shark",
+      "level": "도전"
+    },
+    {
+      "index": 23,
+      "id": "scissors",
+      "word": "가위",
+      "source": "scissors",
+      "level": "쉬움"
+    },
+    {
+      "index": 24,
+      "id": "hourglass",
+      "word": "모래시계",
+      "source": "hourglass",
+      "level": "쉬움"
+    },
+    {
+      "index": 25,
+      "id": "headphones",
+      "word": "헤드폰",
+      "source": "headphones",
+      "level": "쉬움"
+    },
+    {
+      "index": 26,
+      "id": "hamburger",
+      "word": "햄버거",
+      "source": "hamburger",
+      "level": "보통"
+    },
+    {
+      "index": 27,
+      "id": "birthday_cake",
+      "word": "생일 케이크",
+      "source": "birthday cake",
+      "level": "보통"
+    },
+    {
+      "index": 28,
+      "id": "sailboat",
+      "word": "돛단배",
+      "source": "sailboat",
+      "level": "보통"
+    },
+    {
+      "index": 29,
+      "id": "train",
+      "word": "기차",
+      "source": "train",
+      "level": "도전"
+    },
+    {
+      "index": 30,
+      "id": "key",
+      "word": "열쇠",
+      "source": "key",
+      "level": "쉬움"
+    },
+    {
+      "index": 31,
+      "id": "crown",
+      "word": "왕관",
+      "source": "crown",
+      "level": "쉬움"
+    },
+    {
+      "index": 32,
+      "id": "traffic_light",
+      "word": "신호등",
+      "source": "traffic light",
+      "level": "쉬움"
+    },
+    {
+      "index": 33,
+      "id": "carrot",
+      "word": "당근",
+      "source": "carrot",
+      "level": "쉬움"
+    },
+    {
+      "index": 34,
+      "id": "cactus",
+      "word": "선인장",
+      "source": "cactus",
+      "level": "쉬움"
+    },
+    {
+      "index": 35,
+      "id": "pizza",
+      "word": "피자",
+      "source": "pizza",
+      "level": "쉬움"
+    },
+    {
+      "index": 36,
+      "id": "watermelon",
+      "word": "수박",
+      "source": "watermelon",
+      "level": "쉬움"
+    },
+    {
+      "index": 37,
+      "id": "camera",
+      "word": "카메라",
+      "source": "camera",
+      "level": "보통"
+    },
+    {
+      "index": 38,
+      "id": "alarm_clock",
+      "word": "알람시계",
+      "source": "alarm clock",
+      "level": "보통"
+    },
+    {
+      "index": 39,
+      "id": "backpack",
+      "word": "책가방",
+      "source": "backpack",
+      "level": "보통"
+    },
+    {
+      "index": 40,
+      "id": "tent",
+      "word": "텐트",
+      "source": "tent",
+      "level": "보통"
+    },
+    {
+      "index": 41,
+      "id": "swing_set",
+      "word": "그네",
+      "source": "swing set",
+      "level": "보통"
+    },
+    {
+      "index": 42,
+      "id": "trumpet",
+      "word": "트럼펫",
+      "source": "trumpet",
+      "level": "보통"
+    },
+    {
+      "index": 43,
+      "id": "bee",
+      "word": "벌",
+      "source": "bee",
+      "level": "보통"
+    },
+    {
+      "index": 44,
+      "id": "crab",
+      "word": "게",
+      "source": "crab",
+      "level": "보통"
+    },
+    {
+      "index": 45,
+      "id": "owl",
+      "word": "부엉이",
+      "source": "owl",
+      "level": "보통"
+    },
+    {
+      "index": 46,
+      "id": "lion",
+      "word": "사자",
+      "source": "lion",
+      "level": "도전"
+    },
+    {
+      "index": 47,
+      "id": "zebra",
+      "word": "얼룩말",
+      "source": "zebra",
+      "level": "도전"
+    },
+    {
+      "index": 48,
+      "id": "lighthouse",
+      "word": "등대",
+      "source": "lighthouse",
+      "level": "도전"
+    },
+    {
+      "index": 49,
+      "id": "windmill",
+      "word": "풍차",
+      "source": "windmill",
+      "level": "도전"
     }
   ],
   "successRule": {
     "minScore": 0.75,
     "minMargin": 0.2,
-    "holdMs": 600
+    "holdMs": 1000
   },
   "metrics": {
-    "testTop1": 0.9657374620437622,
-    "testMinRecall": 0.9335071444511414,
-    "valPartialTop1": 0.8334639668464661
+    "testTop1": 0.9221428632736206,
+    "testMinRecall": 0.8442857265472412,
+    "valPartialTop1": 0.6765260100364685
   },
   "dataLicense": "Quick, Draw! Dataset by Google, CC BY 4.0"
 }

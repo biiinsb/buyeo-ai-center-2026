@@ -78,17 +78,34 @@ describe('문제 진행', () => {
     expect(ends).toEqual([expect.objectContaining({ outcome: 'recognized', lastGuess: TARGET })]);
   });
 
-  it('유지 시간 2초: 그리는 동안 정답 예상이 2초 이어져야 성공한다', () => {
-    const { worker, q, ends } = setup({ holdMs: 2000 });
+  it('새 획을 시작하면 성공 대기를 취소하고 손을 뗀 뒤 다시 기다린다', () => {
+    const { worker, q, ends, views } = setup({ holdMs: 3000 });
     q.drawingChanged(line(1), 'penUp');
     worker.respondLast(probs(TARGET, 0.9));
-    vi.advanceTimersByTime(1000);
-    q.drawingChanged(line(2), 'penUp'); // 계속 그림
+    vi.advanceTimersByTime(2500);
+    q.drawingChanged(line(2), 'add');
     worker.respondLast(probs(TARGET, 0.85));
-    vi.advanceTimersByTime(999);
+    expect(views.at(-1)?.kind).toBe('guess');
+    vi.advanceTimersByTime(4000);
+    expect(ends).toHaveLength(0);
+    q.drawingChanged(line(2), 'penUp');
+    vi.advanceTimersByTime(2999);
     expect(ends).toHaveLength(0);
     vi.advanceTimersByTime(2);
     expect(ends[0]?.outcome).toBe('recognized');
+  });
+
+  it('이전 획의 정답 응답으로 최신 그림을 확정하지 않는다', () => {
+    const { worker, q, ends } = setup();
+    q.drawingChanged(line(1), 'penUp');
+    q.drawingChanged(line(2), 'add');
+    q.drawingChanged(line(2), 'penUp');
+    worker.respondLast(probs(TARGET, 0.99));
+    vi.advanceTimersByTime(700);
+    expect(ends).toHaveLength(0);
+    worker.respondLast(probs(OTHER, 0.9));
+    vi.advanceTimersByTime(700);
+    expect(ends).toHaveLength(0);
   });
 
   it('AC08: 손가락을 뗀 뒤 새 획 없이도 유지 시간이 지나면 성공한다', () => {

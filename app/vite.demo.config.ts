@@ -23,7 +23,24 @@ function swapPlatform(): Plugin {
 }
 
 const DEMO_CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; worker-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'unsafe-inline'; worker-src 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+
+/** 링크 공유 미리보기(GitHub Pages 주소 기준). og.jpg 는 저장소 최상위에 있다. */
+const PAGES_URL = 'https://biiinsb.github.io/buyeo-ai-center-2026/';
+const OG_TAGS = [
+  ['og:type', 'website'],
+  ['og:locale', 'ko_KR'],
+  ['og:title', 'AI 낙서 탐정'],
+  ['og:description', '내가 그린 그림, AI가 맞힐 수 있을까?'],
+  ['og:url', PAGES_URL],
+  ['og:image', `${PAGES_URL}og.jpg`],
+  ['og:image:type', 'image/jpeg'],
+  ['og:image:width', '1200'],
+  ['og:image:height', '630'],
+  ['og:image:alt', 'AI 낙서 탐정'],
+]
+  .map(([p, c]) => `    <meta property="${p}" content="${c}" />`)
+  .join('\n');
 
 /** 문자열 그대로 찾기 위해 정규식 특수문자를 이스케이프한다. */
 const literal = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, (m) => '\\' + m);
@@ -36,7 +53,7 @@ function inlineAll(): Plugin {
     generateBundle(_options, bundle) {
       const html = Object.values(bundle).find((f) => f.type === 'asset' && f.fileName.endsWith('.html'));
       if (!html || html.type !== 'asset') throw new Error('index.html 없음');
-      let text = String(html.source);
+      let text = String(html.source).replace(/\r\n/g, '\n');
       for (const [name, file] of Object.entries(bundle)) {
         if (file.type === 'chunk') {
           const code = file.code.replace(/<\/script/gi, '<\\/script');
@@ -52,8 +69,8 @@ function inlineAll(): Plugin {
         }
       }
       text = text.replace(/<meta http-equiv="Content-Security-Policy" content="[^"]*" ?\/?>/, `<meta http-equiv="Content-Security-Policy" content="${DEMO_CSP}" />`);
-      text = text.replace(/<link rel="icon"[^>]*>/, '');
-      text = text.replace('<title>AI 낙서 탐정</title>', '<title>AI 낙서 탐정 (체험판)</title>');
+      text = text.replace(/^[ \t]*<link rel="icon"[^>]*>\n?/m, '');
+      text = text.replace('<title>AI 낙서 탐정</title>', `<title>AI 낙서 탐정 (체험판)</title>\n${OG_TAGS}`);
       if (/(src|href)="\.\/assets/.test(text)) throw new Error('인라인되지 않은 자원이 남아 있음');
       html.source = text;
       html.fileName = 'ai-doodle-detective-demo.html';

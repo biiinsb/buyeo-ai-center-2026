@@ -15,11 +15,11 @@ describe('체험판 순수 JS 추론', () => {
     expect(weights.version).toBe(bundle.version);
   });
 
-  it('ONNX 와 같은 20종 점수를 낸다', () => {
+  it('ONNX와 같은 50종 점수를 낸다', () => {
     const net = new JsNet(weights);
     for (const c of fixture.cases) {
       const probs = net.run(rasterize(c.strokes));
-      expect(probs.length).toBe(20);
+      expect(probs.length).toBe(50);
       probs.forEach((v, i) => expect(Math.abs(v - c.probs![i]), `${c.name}[${i}]`).toBeLessThan(1e-4));
     }
   });

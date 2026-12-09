@@ -4,7 +4,7 @@
  * 문제 종료(onEnd)는 정확히 한 번만 일어난다.
  */
 import type { InferenceClient, InferResult, InferTag } from './inference/client';
-import { HoldTracker, meetsRule, rank, type Ranked, type SuccessRule } from './judge';
+import { meetsRule, rank, type Ranked, type SuccessRule } from './judge';
 import { hasEnoughInput, type Stroke } from './preprocess';
 
 export type Outcome = 'recognized' | 'timeout' | 'skipped' | 'empty' | 'error';
@@ -64,7 +64,7 @@ function signature(strokes: Stroke[]): string {
 
 export class QuestionSession {
   private readonly now: () => number;
-  private readonly tracker: HoldTracker;
+  private drawing = false;
   private strokes: Stroke[] = [];
   private version = 0;
   private minVersion = 0;
@@ -82,7 +82,6 @@ export class QuestionSession {
 
   constructor(private readonly o: QuestionOptions) {
     this.now = o.now ?? (() => performance.now());
-    this.tracker = new HoldTracker(o.rule);
   }
 
   get isEnded(): boolean {
@@ -122,9 +121,14 @@ export class QuestionSession {
 
   drawingChanged(strokes: Stroke[], kind: ChangeKind): void {
     if (this.ended || this.finalizing) return;
+    this.drawing = kind === 'add';
+    this.clearHold();
     // 손가락을 떼기만 하고 선이 그대로면 같은 그림을 다시 계산하지 않는다.
     const sig = signature(strokes);
-    if ((kind === 'add' || kind === 'penUp') && sig === this.lastSig) return;
+    if ((kind === 'add' || kind === 'penUp') && sig === this.lastSig) {
+      if (kind === 'penUp') this.scheduleSuccess();
+      return;
+    }
     this.lastSig = sig;
     if (strokes.length) this.startClock();
     this.strokes = strokes;
@@ -132,8 +136,6 @@ export class QuestionSession {
     if (kind === 'undo' || kind === 'clear') {
       // 지우기 이후에는 이전 후보와 성공 대기를 버린다.
       this.minVersion = this.version;
-      this.tracker.reset();
-      this.clearHold();
       this.lastProbs = null;
       this.o.client.cancelPending();
     }
@@ -166,17 +168,23 @@ export class QuestionSession {
     if (r.tag.version < this.minVersion || r.tag.version <= this.appliedVersion) return; // 오래된 응답
     this.appliedVersion = r.tag.version;
     this.lastProbs = r.probs;
-    const left = this.tracker.update(r.probs, this.o.target, this.now());
-    if (left === 0) return this.succeed();
     this.o.hooks.onView(this.view(r.probs, false));
-    this.clearHold();
-    if (left !== null) {
-      // 손가락을 뗀 뒤에도 같은 예측이 유지되면 새 획 없이 성공한다.
-      this.holdTimer = setTimeout(() => {
-        this.holdTimer = null;
-        if (!this.ended && !this.finalizing && !this.isPaused && this.tracker.satisfied(this.now())) this.succeed();
-      }, left);
-    }
+    this.scheduleSuccess();
+  }
+
+  private canConfirm(): boolean {
+    return !this.ended && !this.finalizing && !this.drawing && !this.isPaused &&
+      this.appliedVersion === this.version && this.lastProbs !== null &&
+      meetsRule(this.lastProbs, this.o.target, this.o.rule);
+  }
+
+  private scheduleSuccess(): void {
+    if (!this.canConfirm() || this.holdTimer !== null) return;
+    // 최신 그림이 인식된 뒤에도 새 획을 시작할 시간을 준다.
+    this.holdTimer = setTimeout(() => {
+      this.holdTimer = null;
+      if (this.canConfirm() && this.remainingMs() > 0) this.succeed();
+    }, this.o.rule.holdMs);
   }
 
   private view(probs: Float32Array, success: boolean): GuessView {
@@ -200,6 +208,8 @@ export class QuestionSession {
     if (since !== null && now - since > this.o.stallPauseMs) {
       if (this.pausedAt === null) {
         this.pausedAt = now;
+        this.drawing = false;
+        this.clearHold();
         this.o.hooks.onPause(true);
       }
       return;
@@ -208,7 +218,7 @@ export class QuestionSession {
       this.pausedTotal += now - this.pausedAt;
       this.pausedAt = null;
       this.o.hooks.onPause(false);
-      if (this.tracker.satisfied(now)) return this.succeed();
+      this.scheduleSuccess();
     }
     const left = this.remainingMs();
     this.o.hooks.onTime(left);

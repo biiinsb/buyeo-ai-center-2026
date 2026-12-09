@@ -1,6 +1,6 @@
-"""20종 그림 분류 CNN을 학습하고 ONNX 모델 묶음을 앱에 내보낸다.
+"""그림 분류 CNN을 학습하고 ONNX 모델 묶음을 앱에 내보낸다.
 
-    python train.py --version qd20-v1 [--epochs 12]
+    python train.py --version qd50-v1 [--epochs 12]
 
 검증 세트로 가장 좋은 가중치를 고르고, 시험 세트는 마지막에 한 번만 평가한다.
 결과: runs/<version>/ (보고서, 혼동 행렬), app/public/model/ (model.onnx, bundle.json)
@@ -29,9 +29,9 @@ SEED = 20261113
 
 
 class DoodleNet(nn.Module):
-    """28x28 흑백 입력, 20종 점수 출력. 파라미터 약 14만 개."""
+    """28x28 흑백 입력에서 문제은행 전체의 점수를 계산한다."""
 
-    def __init__(self, num_classes: int = 20):
+    def __init__(self, num_classes: int):
         super().__init__()
 
         def block(cin, cout):
@@ -85,11 +85,12 @@ def augment(x: torch.Tensor, gen: torch.Generator) -> torch.Tensor:
 
 
 @torch.no_grad()
-def predict(model, x, batch=2048):
+def predict(model, x, batch=384):
     model.eval()
     out = []
     for i in range(0, len(x), batch):
-        out.append(torch.softmax(model(x[i : i + batch].float() / 255), 1))
+        inputs = (x[i : i + batch].float() / 255).contiguous(memory_format=torch.channels_last)
+        out.append(torch.softmax(model(inputs), 1))
     return torch.cat(out)
 
 
@@ -140,10 +141,12 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=12)
     parser.add_argument("--batch", type=int, default=256)
     parser.add_argument("--lr", type=float, default=3e-3)
+    parser.add_argument("--init-version", help="이전 학습에서 합성곱 가중치만 가져올 버전")
+    parser.add_argument("--threads", type=int, default=min(8, os.cpu_count() or 4))
     args = parser.parse_args()
 
     torch.manual_seed(SEED)
-    torch.set_num_threads(os.cpu_count() or 4)
+    torch.set_num_threads(args.threads)
     gen = torch.Generator().manual_seed(SEED)
     n = len(CLASSES)
     ids = [c[0] for c in CLASSES]
@@ -153,7 +156,11 @@ def main() -> None:
     xvp, yvp = load("val_partial")
     print(f"train {len(xtr):,}  val {len(xva):,}  val_partial {len(xvp):,}", flush=True)
 
-    model = DoodleNet(n)
+    model = DoodleNet(n).to(memory_format=torch.channels_last)
+    if args.init_version:
+        checkpoint = torch.load(RUNS_DIR / args.init_version / "model.pt", map_location="cpu", weights_only=True)
+        features = {name: value for name, value in checkpoint.items() if name.startswith("features.")}
+        model.features.load_state_dict({name.removeprefix("features."): value for name, value in features.items()})
     params = sum(p.numel() for p in model.parameters())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     steps = args.epochs * math.ceil(len(xtr) / args.batch)
@@ -172,7 +179,7 @@ def main() -> None:
         total = 0.0
         for i in range(0, len(order), args.batch):
             idx = order[i : i + args.batch]
-            xb = augment(xtr[idx].float() / 255, gen)
+            xb = augment(xtr[idx].float() / 255, gen).contiguous(memory_format=torch.channels_last)
             loss = F.cross_entropy(model(xb), ytr[idx])
             opt.zero_grad(set_to_none=True)
             loss.backward()

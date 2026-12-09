@@ -95,7 +95,7 @@ export class JsNet {
     if (this.fc.w.length !== this.fc.out * this.fc.in) throw new Error('가중치 크기 오류');
   }
 
-  /** 입력 28x28(0~1, 1=잉크) -> 20종 확률. */
+  /** 입력 28x28(0~1, 1=잉크) -> 전체 클래스 확률. */
   run(input: Float32Array): Float32Array {
     let x = input;
     let size = 28;

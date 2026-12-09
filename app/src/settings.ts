@@ -15,7 +15,7 @@ export interface Settings {
   stallPauseMs: number;
   stallFailMs: number;
   finalWaitMs: number;
-  /** 정답 예상이 이만큼 이어져야 그리는 중 성공으로 본다. 모델 묶음의 holdMs 를 대신한다. */
+  /** 손을 뗀 최신 그림의 정답 예상이 유지돼야 하는 시간. */
   successHoldMs: number;
 }
 
@@ -34,7 +34,7 @@ export const DEFAULT_SETTINGS: Settings = {
   stallPauseMs: 1000,
   stallFailMs: 5000,
   finalWaitMs: 1000,
-  successHoldMs: 2000,
+  successHoldMs: 1000,
 };
 
 const RANGES: Record<keyof Settings, Range> = {

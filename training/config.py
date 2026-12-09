@@ -32,6 +32,36 @@ CLASSES = [
     ("crocodile", "악어", "crocodile", "어려움"),
     ("bicycle", "자전거", "bicycle", "어려움"),
     ("kangaroo", "캥거루", "kangaroo", "최종 도전"),
+    ("butterfly", "나비", "butterfly", "보통"),
+    ("hedgehog", "고슴도치", "hedgehog", "도전"),
+    ("shark", "상어", "shark", "도전"),
+    ("scissors", "가위", "scissors", "쉬움"),
+    ("hourglass", "모래시계", "hourglass", "쉬움"),
+    ("headphones", "헤드폰", "headphones", "쉬움"),
+    ("hamburger", "햄버거", "hamburger", "보통"),
+    ("birthday_cake", "생일 케이크", "birthday cake", "보통"),
+    ("sailboat", "돛단배", "sailboat", "보통"),
+    ("train", "기차", "train", "도전"),
+    ("key", "열쇠", "key", "쉬움"),
+    ("crown", "왕관", "crown", "쉬움"),
+    ("traffic_light", "신호등", "traffic light", "쉬움"),
+    ("carrot", "당근", "carrot", "쉬움"),
+    ("cactus", "선인장", "cactus", "쉬움"),
+    ("pizza", "피자", "pizza", "쉬움"),
+    ("watermelon", "수박", "watermelon", "쉬움"),
+    ("camera", "카메라", "camera", "보통"),
+    ("alarm_clock", "알람시계", "alarm clock", "보통"),
+    ("backpack", "책가방", "backpack", "보통"),
+    ("tent", "텐트", "tent", "보통"),
+    ("swing_set", "그네", "swing set", "보통"),
+    ("trumpet", "트럼펫", "trumpet", "보통"),
+    ("bee", "벌", "bee", "보통"),
+    ("crab", "게", "crab", "보통"),
+    ("owl", "부엉이", "owl", "보통"),
+    ("lion", "사자", "lion", "도전"),
+    ("zebra", "얼룩말", "zebra", "도전"),
+    ("lighthouse", "등대", "lighthouse", "도전"),
+    ("windmill", "풍차", "windmill", "도전"),
 ]
 
 CLASS_IDS = [c[0] for c in CLASSES]
@@ -43,7 +73,8 @@ SOURCE_LICENSE = "Quick, Draw! Dataset by Google, CC BY 4.0"
 DOWNLOAD_BYTES_PER_CLASS = 16 * 1024 * 1024
 
 # PRD 최소 기준: 학습 5,000 / 검증 500 / 시험 500. 여유 있게 잡는다.
-MAX_TRAIN_PER_CLASS = 15000
+MAX_TRAIN_PER_CLASS = 6000
+MAX_EVAL_PER_CLASS = 700
 MIN_TRAIN_PER_CLASS = 5000
 MIN_EVAL_PER_CLASS = 500
 
@@ -54,4 +85,4 @@ SPLIT_MODULO = 20  # 0 -> test, 1 -> val, 나머지 -> train
 PARTIAL_TRAIN_FRACTION = 0.2
 
 # PRD '실시간 추론과 성공 조건' 초기값. 검증 세트로만 조정한다.
-SUCCESS_RULE = {"minScore": 0.75, "minMargin": 0.20, "holdMs": 600}
+SUCCESS_RULE = {"minScore": 0.75, "minMargin": 0.20, "holdMs": 1000}

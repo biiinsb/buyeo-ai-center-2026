@@ -28,7 +28,7 @@ export interface ModelBundle {
   dataLicense?: string;
 }
 
-export const EXPECTED_CLASS_COUNT = 20;
+export const EXPECTED_CLASS_COUNT = 50;
 
 export function checkBundle(raw: unknown): ModelBundle {
   const b = raw as ModelBundle;

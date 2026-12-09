@@ -17,6 +17,7 @@ import numpy as np
 
 from config import (
     CLASSES,
+    MAX_EVAL_PER_CLASS,
     MAX_TRAIN_PER_CLASS,
     MIN_EVAL_PER_CLASS,
     MIN_TRAIN_PER_CLASS,
@@ -67,6 +68,8 @@ def process_class(args):
     for name in buckets:
         buckets[name].sort(key=lambda item: hashlib.sha1(item[0].encode()).hexdigest())
     buckets["train"] = buckets["train"][:MAX_TRAIN_PER_CLASS]
+    for name in ("val", "test"):
+        buckets[name] = buckets[name][:MAX_EVAL_PER_CLASS]
 
     out = {}
     for name, items in buckets.items():
@@ -90,7 +93,7 @@ def process_class(args):
 def main() -> None:
     PREPARED_DIR.mkdir(parents=True, exist_ok=True)
     jobs = [(i, c[0]) for i, c in enumerate(CLASSES)]
-    with Pool() as pool:
+    with Pool(8) as pool:
         results = sorted(pool.map(process_class, jobs))
 
     manifest = {"seed": SEED, "raster": SPEC, "splitRule": f"sha1(key_id) % {SPLIT_MODULO}: 0=test, 1=val, else train",

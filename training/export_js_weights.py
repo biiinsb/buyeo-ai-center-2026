@@ -1,6 +1,6 @@
 """체험판(단일 HTML)용 가중치를 내보낸다. BatchNorm 을 합성곱에 합쳐 순수 JS 로 계산할 수 있게 한다.
 
-    python export_js_weights.py --version qd20-v1   ->  app/src/demo/weights.json
+    python export_js_weights.py --version qd50-v1   ->  app/src/demo/weights.json
 """
 
 import argparse

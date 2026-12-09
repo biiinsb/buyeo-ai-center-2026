@@ -1,6 +1,6 @@
 /**
  * 실제 모델 묶음을 onnxruntime-web(WASM, 단일 스레드)으로 실행해
- * Python(onnxruntime) 결과와 같은 20종 점수가 나오는지 확인한다.
+ * Python(onnxruntime) 결과와 같은 50종 점수가 나오는지 확인한다.
  * 네트워크 없이 로컬 파일만 읽는다.
  */
 import { existsSync, readFileSync } from 'node:fs';
@@ -26,7 +26,7 @@ describe.runIf(ready)('실제 모델 (onnxruntime-web WASM)', () => {
       const out = await session.run({ input: new ort.Tensor('float32', rasterize(c.strokes), [1, 1, 28, 28]) });
       times.push(performance.now() - t0);
       const probs = out.probs.data as Float32Array;
-      expect(probs.length).toBe(20);
+      expect(probs.length).toBe(50);
       probs.forEach((v, i) => expect(Math.abs(v - c.probs![i])).toBeLessThan(1e-4));
       expect(rank(probs)[0].index).toBe(rank(c.probs!)[0].index);
       // AC03: 같은 입력을 다시 넣어도 결과가 같다(제시어는 입력에 없다)

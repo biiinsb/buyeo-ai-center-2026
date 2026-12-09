@@ -9,6 +9,16 @@ import { QuestionSession, type GuessView, type Outcome, type QuestionEnd } from 
 import { drawQuestions, randomSeed } from './round';
 import { DEFAULT_SETTINGS, validateSettings, type Settings } from './settings';
 import { StatsStore } from './stats';
+import welcomeMascot from './assets/mascot/detective-welcome.webp?url';
+import thinkingMascot from './assets/mascot/detective-thinking.webp?url';
+import recognizedMascot from './assets/mascot/detective-recognized.webp?url';
+import unsureMascot from './assets/mascot/detective-unsure.webp?url';
+import recognizedIcon from './assets/icons/status-recognized.svg?url';
+import timeoutIcon from './assets/icons/status-timeout.svg?url';
+import skippedIcon from './assets/icons/status-skipped.svg?url';
+import startSound from './assets/audio/start.ogg?url';
+import recognizedSound from './assets/audio/recognized.ogg?url';
+import completeSound from './assets/audio/round-complete.ogg?url';
 
 declare const __APP_VERSION__: string;
 
@@ -47,6 +57,27 @@ let screenTimers: ReturnType<typeof setTimeout>[] = [];
 let busy = false; // 화면 전환 중 중복 터치 방지
 const stats = new StatsStore();
 const pad = new DrawingPad($<HTMLCanvasElement>('pad'));
+const soundButton = $<HTMLButtonElement>('btn-sound');
+const sound = new Audio();
+sound.volume = 0.45;
+let soundEnabled = false;
+soundButton.addEventListener('click', () => {
+  soundEnabled = !soundEnabled;
+  soundButton.setAttribute('aria-pressed', String(soundEnabled));
+  soundButton.textContent = soundEnabled ? '효과음 켜짐' : '효과음 꺼짐';
+  if (!soundEnabled) sound.pause();
+});
+
+function playSound(src: string): void {
+  if (!soundEnabled) return;
+  sound.src = src;
+  void sound.play().catch(() => {});
+}
+
+function showMascot(id: string, src: string): void {
+  const image = $<HTMLImageElement>(id);
+  if (image.getAttribute('src') !== src) image.src = src;
+}
 
 /* ---------- 화면 배율과 제스처 차단 ---------- */
 
@@ -223,6 +254,7 @@ function startRound(withIntro = true): void {
   };
   client!.beginRound();
   stats.bump('roundsStarted');
+  playSound(startSound);
   show(withIntro ? 'intro' : 'guide');
 }
 
@@ -331,9 +363,11 @@ function finishQuestion(q: QuestionSession, end: QuestionEnd): void {
     return showResult();
   }
   if (end.outcome === 'recognized') {
+    playSound(recognizedSound);
     // 성공 문구를 잠깐 보여 준 뒤 피드백으로 넘어간다.
-    later(() => showFeedback(), 900);
+    later(() => showFeedback(), 1500);
   } else if (end.outcome === 'timeout') {
+    showMascot('draw-mascot', unsureMascot);
     bubble.text('이번에는 내가 알아보지 못했어. 다음 그림도 만나 보자!');
     later(() => showFeedback(), 900);
   } else showFeedback();
@@ -356,6 +390,8 @@ const bubble = (() => {
     else if (v.kind === 'success') text = `아하, ${word(top.index)}${hasBatchim(word(top.index)) ? '이구나' : '구나'}!`;
     else text = `혹시 ${word(top.index)}일까?`;
     el.textContent = text;
+    const mascot = v.kind === 'empty' ? welcomeMascot : v.kind === 'success' ? recognizedMascot : thinkingMascot;
+    showMascot('draw-mascot', mascot);
     el.parentElement!.classList.toggle('success', v.kind === 'success');
     renderChips(v.kind === 'empty' ? [] : v.candidates, v.kind === 'unsure');
     lastChange = performance.now();
@@ -413,6 +449,24 @@ const STATUS: Record<Outcome, { pill: string; title: string }> = {
   error: { pill: '잠시 멈췄어요', title: '그림 친구가 잠시 멈췄어요' },
 };
 
+const statusIcons: Partial<Record<Outcome, string>> = {
+  recognized: recognizedIcon,
+  timeout: timeoutIcon,
+  skipped: skippedIcon,
+};
+
+function showStatus(element: HTMLElement, outcome: Outcome): void {
+  element.className = `status-pill status-${outcome}`;
+  element.textContent = STATUS[outcome].pill;
+  const src = statusIcons[outcome];
+  if (!src) return;
+  const icon = document.createElement('img');
+  icon.className = 'status-icon';
+  icon.alt = '';
+  icon.src = src;
+  element.prepend(icon);
+}
+
 function paintThumb(canvas: HTMLCanvasElement, strokes: Stroke[]): void {
   const [w, h] = pad.size;
   const ctx = canvas.getContext('2d')!;
@@ -432,8 +486,9 @@ function showFeedback(): void {
   const last = r.index + 1 >= r.targets.length;
   const st = STATUS[res.outcome];
   $('fb-count').textContent = `${r.index + 1}번째 그림 / ${r.targets.length}`;
-  $('fb-status').textContent = st.pill;
-  $('fb-status').className = `status-pill status-${res.outcome}`;
+  showStatus($('fb-status'), res.outcome);
+  const mascot = res.outcome === 'recognized' ? recognizedMascot : res.outcome === 'timeout' ? unsureMascot : welcomeMascot;
+  showMascot('feedback-mascot', mascot);
   $('fb-title').textContent = st.title;
   $('fb-word').textContent = word(res.target);
   paintThumb($<HTMLCanvasElement>('fb-thumb'), res.strokes);
@@ -482,12 +537,12 @@ function showResult(): void {
     const name = document.createElement('strong');
     name.textContent = word(res.target);
     const pill = document.createElement('span');
-    pill.className = `status-pill status-${res.outcome}`;
-    pill.textContent = STATUS[res.outcome].pill;
+    showStatus(pill, res.outcome);
     card.append(c, name, pill);
     cards.append(card);
   }
   show('result');
+  if (!r.error) playSound(completeSound);
   countdown($('result-auto'), settings.resultAutoSeconds, (s) => `${s}초 뒤 처음 화면으로 돌아가요`, () => leaveResult(false));
 }
 

@@ -2,10 +2,10 @@
 
 학생이 터치스크린에 그림을 그리면 센터 PC 안의 AI가 무엇을 그리는지 맞히는 3~5분 체험입니다. 인터넷 없이 동작하며, 학생 이름이나 그림을 저장하지 않습니다.
 
-- 문제: 20개 키워드 중 5개를 무작위로 출제, 첫 선을 그은 순간부터 30초
+- 문제: 50개 키워드 중 5개를 중복 없이 무작위로 출제, 첫 선을 그은 순간부터 30초
 - 흐름: 머신러닝 소개 → 게임 방법 → 문제 5개 → 결과와 오늘의 발견
-- AI: 20종 그림 분류 CNN(약 14만 파라미터, 0.6MB) 하나를 CPU에서 실행. 제시어는 모델 입력에 넣지 않음
-- 모델 qd20-v1 성능(Quick Draw 시험 세트 29,600여 장): Top-1 96.6%, Top-3 99.5%, 가장 낮은 분류 재현율 93.4%(파인애플). 그리는 중간(앞쪽 절반 획) Top-1 83.4%. 실제 초등학생 그림 성능은 현장 파일럿에서 따로 확인해야 합니다.
+- AI: 50종 그림 분류 CNN(145,618개 파라미터, ONNX 584,753바이트)을 CPU에서 실행합니다. 모델에는 그림만 입력합니다.
+- qd50-v2의 Quick Draw 시험 세트 35,000장 기준 1순위 정확도는 92.2%, 상위 3개 정확도는 98.3%입니다. 가장 낮은 단어별 재현율은 열쇠 84.4%입니다. 앞쪽 절반 획만 사용한 검증 세트의 1순위 정확도는 67.7%입니다. 실제 초등학생 그림은 현장 시험에서 확인합니다.
 - 화면: 세로형 1080×1920 터치 전용
 
 기획과 요구사항은 [docs/PRD.md](docs/PRD.md), 센터 PC 검토는 [docs/HARDWARE-ASSESSMENT.md](docs/HARDWARE-ASSESSMENT.md)에 있습니다.
@@ -18,7 +18,7 @@
 
 인터넷이 없는 곳에서는 [demo/ai-doodle-detective-demo.html](demo/ai-doodle-detective-demo.html) 파일 하나를 내려받아 더블클릭하면 Chrome이나 Edge에서 실행됩니다.
 
-- 키오스크와 같은 화면, 게임 규칙, 모델(qd20-v1)을 씁니다.
+- 키오스크와 같은 화면, 게임 규칙, 모델(qd50-v2)을 씁니다.
 - 파일 하나에 담기 위해 추론만 ONNX Runtime 대신 순수 JavaScript로 계산합니다. 점수는 같고(테스트로 확인), 속도는 한 번에 약 40ms로 조금 느립니다.
 - 다시 만들기: `cd app && npm run demo`
 
@@ -56,7 +56,7 @@ npm run kiosk
 | Ctrl+Shift+R | 앱 새로고침 |
 | Ctrl+Shift+Q | 앱 종료 |
 
-**설정 바꾸기:** 설치 폴더(실행 파일 옆)의 `settings.json`을 고친 뒤 앱을 다시 시작합니다. 문제 수, 그림 시간, 자동 넘김 시간, 무조작 복귀 시간 등을 바꿀 수 있습니다. `successHoldMs`는 AI의 정답 예상이 이 시간(ms) 동안 이어져야 그리는 중 성공으로 보는 값입니다(기본 2000). AI가 너무 빨리 맞혀 다 그리기 전에 넘어가면 늘리고, 너무 늦으면 줄입니다. 범위를 벗어난 값은 기본값으로 되돌아가고 진단 화면에 경고가 남습니다.
+**설정 바꾸기:** 설치 폴더(실행 파일 옆)의 `settings.json`을 고친 뒤 앱을 다시 시작합니다. 문제 수, 그림 시간, 자동 넘김 시간, 무조작 복귀 시간 등을 바꿀 수 있습니다. `successHoldMs`는 손을 뗀 최신 그림을 AI가 알아본 뒤 자동으로 정답을 확정하기까지 기다리는 시간입니다(기본 1000ms). 새 획을 시작하면 대기를 취소합니다. 기존 설치의 설정 파일을 계속 사용하는 경우 그 파일에 지정한 값이 적용됩니다. 범위를 벗어난 값은 기본값으로 되돌아가고 진단 화면에 경고가 남습니다.
 
 **Windows 시작 시 자동 실행:** `Win+R` → `shell:startup` 폴더에 바탕화면 바로 가기를 복사합니다.
 
@@ -91,11 +91,12 @@ Windows에서 테스트가 `Vitest failed to find the current suite`로 실패�
 cd training
 python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
-.venv\Scripts\python download.py      # Quick Draw 20종, 분류당 앞부분 16MB
+.venv\Scripts\python download.py      # Quick Draw 50종, 분류당 앞부분 16MB
 .venv\Scripts\python prepare.py       # 28x28 변환, 학습/검증/시험 분리
-.venv\Scripts\python train.py --version qd20-v2
+.venv\Scripts\python train.py --version qd50-v2 --epochs 3 --batch 384 --init-version qd50-v1
+.venv\Scripts\python export_js_weights.py --version qd50-v2
 .venv\Scripts\python make_fixture.py  # 앱 교차 검증 데이터 갱신
-cd ..\app && npm run check
+cd ..\app && npm run check && npm run demo
 ```
 
 `train.py`가 `app/public/model/`에 `model.onnx`와 `bundle.json`(라벨 순서, 전처리 규칙, 성공 기준, 체크섬)을 씁니다. 앱은 시작할 때 체크섬, 출력 클래스 수, 라벨 수, 전처리 규칙을 확인하고, 맞지 않으면 체험을 열지 않습니다. 학습 보고서와 혼동 행렬은 `training/runs/<version>/`에 남습니다.

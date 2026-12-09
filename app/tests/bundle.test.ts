@@ -16,12 +16,15 @@ describe.runIf(hasBundle)('모델 묶음', () => {
     expect(b.labels.map((l) => l.id)).toEqual([
       'strawberry', 'mushroom', 'grapes', 'ice_cream', 'umbrella', 'pineapple', 'hot_air_balloon', 'snail', 'rabbit', 'penguin',
       'guitar', 'octopus', 'sea_turtle', 'elephant', 'giraffe', 'firetruck', 'helicopter', 'crocodile', 'bicycle', 'kangaroo',
+      'butterfly', 'hedgehog', 'shark', 'scissors', 'hourglass', 'headphones', 'hamburger', 'birthday_cake', 'sailboat', 'train',
+      'key', 'crown', 'traffic_light', 'carrot', 'cactus', 'pizza', 'watermelon', 'camera', 'alarm_clock', 'backpack',
+      'tent', 'swing_set', 'trumpet', 'bee', 'crab', 'owl', 'lion', 'zebra', 'lighthouse', 'windmill',
     ]);
   });
 
   it('AC12: 라벨 수 불일치, 전처리 불일치, 체크섬 형식 오류를 거부한다', () => {
     const b = load();
-    expect(() => checkBundle({ ...b, labels: b.labels.slice(0, 19) })).toThrow(/라벨 수/);
+    expect(() => checkBundle({ ...b, labels: b.labels.slice(0, -1) })).toThrow(/라벨 수/);
     expect(() => checkBundle({ ...b, model: { ...b.model, output: { ...b.model.output, classes: 21 } } })).toThrow(/출력 클래스 수/);
     expect(() => checkBundle({ ...b, preprocess: { ...b.preprocess, halfWidth: 1.2 } })).toThrow(/전처리/);
     expect(() => checkBundle({ ...b, model: { ...b.model, sha256: 'abc' } })).toThrow(/sha256/);
